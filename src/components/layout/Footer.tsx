@@ -1,80 +1,76 @@
-import Link from 'next/link';
+import Link from "next/link";
+import { Mail } from "lucide-react";
+import { COMPANY, PRODUCTS, SERVICES } from "@/lib/site";
+import Logo from "@/components/layout/Logo";
 
 export default function Footer() {
+  const year = new Date().getFullYear();
+
   return (
     <footer className="footer">
-
-      <div className="footer-inner">
-
-        <div className="footer-brand">
-          <div className="footer-logo">
-            <span className="lz">Z</span>
-            <span className="la">A</span>
-            <span className="li">I</span>
-            <span className="lm">MAH</span>
-            <span className="footer-lsub">Technologies</span>
-          </div>
-          <p className="footer-tagline">Think Forward. Build Different.</p>
-          <div className="footer-shams">📍 SHAMS FZE · Dubai, UAE</div>
-        </div>
-
-        <div className="footer-nav">
-
-          <div className="footer-col">
-            <div className="footer-col-title">Products</div>
-            <a href="https://funnl.zaimahtech.ae" className="footer-link">funnl</a>
-            <a href="https://sprintx.zaimahtech.ae" className="footer-link">SprintX</a>
+      <div className="container">
+        <div className="footer__grid">
+          <div className="footer__brand">
+            <Logo />
+            <p>{COMPANY.tagline} AI products and engineering for UAE businesses, built in {COMPANY.location}.</p>
+            <span className="pill pill--indigo">{COMPANY.licenceShort}</span>
           </div>
 
-          <div className="footer-col">
-            <div className="footer-col-title">Resources</div>
-            <Link href="/blog" className="footer-link">Blog</Link>
-            <a href="/#about" className="footer-link">About</a>
-            <a href="/#contact" className="footer-link">Contact</a>
+          <div className="footer__col">
+            <h4>Products</h4>
+            <ul>
+              <li><a href={PRODUCTS.funnl.url} target="_blank" rel="noopener noreferrer">{PRODUCTS.funnl.name}</a></li>
+              <li><a href={PRODUCTS.sprintx.url} target="_blank" rel="noopener noreferrer">{PRODUCTS.sprintx.name}</a></li>
+            </ul>
           </div>
 
-          <div className="footer-col">
-            <div className="footer-col-title">Legal</div>
-            <Link href="/privacy" className="footer-link">Privacy policy</Link>
-            <Link href="/terms" className="footer-link">Terms of service</Link>
+          <div className="footer__col">
+            <h4>Services</h4>
+            <ul>
+              {SERVICES.map((s) => (
+                <li key={s.id}><Link href={`/#${s.id}`}>{s.title}</Link></li>
+              ))}
+            </ul>
           </div>
 
-          <div className="footer-col">
-            <div className="footer-col-title">Connect</div>
-            <div className="footer-social">
-              <a
-                href="https://www.linkedin.com/company/zaimahtech"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-social-icon"
-                aria-label="LinkedIn"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                </svg>
-              </a>
-              <a
-                href="mailto:fayaz@zaimahtech.ae"
-                className="footer-social-icon"
-                aria-label="Email"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="4" width="20" height="16" rx="2"/>
-                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                </svg>
-              </a>
+          <div className="footer__col">
+            <h4>Company</h4>
+            <ul>
+              <li><Link href="/#about">About</Link></li>
+              <li><Link href="/blog">Blog</Link></li>
+              <li><Link href="/#faq">FAQ</Link></li>
+              <li><Link href="/#contact">Contact</Link></li>
+              <li><Link href="/privacy">Privacy policy</Link></li>
+              <li><Link href="/terms">Terms of service</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer__col">
+            <h4>Connect</h4>
+            <div className="footer__social">
+              <a href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><LinkedInIcon /></a>
+              <a href={`mailto:${COMPANY.email}`} aria-label="Email"><Mail size={16} /></a>
             </div>
-            <div className="footer-hours">Mon–Fri, 9am–6pm GST</div>
+            <ul>
+              <li><a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a></li>
+              <li><span className="small muted">{COMPANY.hours}</span></li>
+            </ul>
           </div>
+        </div>
 
+        <div className="footer__bottom">
+          <span>© {year} {COMPANY.legalName}. All rights reserved.</span>
+          <span>Licensed in {COMPANY.licence} · Operating from {COMPANY.location}</span>
         </div>
       </div>
-
-      <div className="footer-bottom">
-        <span>© 2026 ZAIMAH Technologies FZE · All rights reserved</span>
-        <span>SHAMS Free Zone, Sharjah, UAE</span>
-      </div>
-
     </footer>
+  );
+}
+
+function LinkedInIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+    </svg>
   );
 }

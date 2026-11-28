@@ -9,9 +9,15 @@ services:
     restart: always
     ports:
       - "3001:3001"
+    # ANTHROPIC_API_KEY, RESEND_API_KEY, CONTACT_TO etc. live here (never committed)
+    env_file:
+      - .env.local
     environment:
       - NODE_ENV=production
       - TZ=Asia/Dubai
+    volumes:
+      # Contact-form leads are appended to data/leads.jsonl as a durable fallback
+      - ./data:/app/data
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3001"]
       interval: 30s

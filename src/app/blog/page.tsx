@@ -1,56 +1,45 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import { getAllPosts } from "@/lib/blog";
+import { ArrowRight } from "lucide-react";
+import { formatDate, getAllPosts } from "@/lib/blog";
 
 export const metadata: Metadata = {
-  title: "Blog | ZAIMAH Technologies",
+  title: "Blog",
   description:
-    "Insights on AI, WhatsApp automation, and software for UAE businesses — from the team at ZAIMAH Technologies.",
+    "Practical articles on AI strategy, WhatsApp automation and building software for the UAE market, from the team at ZAIMAH Technologies.",
+  alternates: { canonical: "/blog" },
 };
 
 export default function BlogPage() {
   const posts = getAllPosts();
 
   return (
-    <>
-      <Navbar />
-      <main id="main-content" style={{ background: "var(--bg-primary)", minHeight: "100vh" }}>
-        <div style={{ maxWidth: 960, margin: "0 auto", padding: "64px 32px 80px" }}>
-          <p className="eyebrow indigo">Blog</p>
-          <h1 style={{ fontSize: "clamp(26px,3.5vw,36px)", fontWeight: 800, letterSpacing: "-0.03em", color: "var(--ink)", marginBottom: 8 }}>
-            Insights on AI for UAE Business
-          </h1>
-          <p style={{ fontSize: 14, color: "var(--ink-light)", maxWidth: 480, lineHeight: 1.75, marginBottom: 48 }}>
-            Practical articles on AI strategy, WhatsApp automation, and building software in the UAE market.
-          </p>
+    <main id="main-content">
+      <div className="container page-head">
+        <p className="eyebrow">Blog</p>
+        <h1 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>Insights on AI for UAE business</h1>
+        <p>Practical articles on AI strategy, WhatsApp automation, and building software in the UAE market.</p>
+      </div>
 
-          <div className="blog-grid">
-            {posts.map((post) => (
-              <Link
-                key={post.slug}
-                href={`/blog/${post.slug}`}
-                className="blog-card"
-                style={{ textDecoration: "none" }}
-              >
-                <div className="blog-card-body">
-                  <span className="blog-tag">{post.category}</span>
-                  <h2 className="blog-title">{post.title}</h2>
-                  <p className="blog-excerpt">{post.excerpt}</p>
-                  <div className="blog-meta">
-                    <span>{new Date(post.date).toLocaleDateString("en-AE", { day: "numeric", month: "short", year: "numeric" })}</span>
-                    <span>·</span>
-                    <span>{post.readTime}</span>
-                  </div>
-                  <p className="blog-read-more">Read article →</p>
-                </div>
+      <div className="container" style={{ paddingBottom: "var(--section-y)" }}>
+        <ul className="blog-grid" role="list">
+          {posts.map((post) => (
+            <li key={post.slug} className="card card--hover blog-card">
+              <span className="pill pill--indigo" style={{ alignSelf: "flex-start" }}>{post.category}</span>
+              <h2><Link href={`/blog/${post.slug}`}>{post.title}</Link></h2>
+              <p>{post.excerpt}</p>
+              <div className="blog-card__meta">
+                <time dateTime={post.date}>{formatDate(post.date)}</time>
+                <span aria-hidden="true">·</span>
+                <span>{post.readTime}</span>
+              </div>
+              <Link href={`/blog/${post.slug}`} className="link-arrow" aria-label={`Read: ${post.title}`}>
+                Read article <ArrowRight size={15} />
               </Link>
-            ))}
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </main>
   );
 }

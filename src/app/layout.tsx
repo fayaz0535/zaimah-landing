@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ui/ThemeProvider";
-import { SITE_URL } from "@/lib/constants";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import RevealObserver from "@/components/ui/RevealObserver";
+import ChatWidget from "@/components/ui/ChatWidget";
+import { COMPANY, PRODUCTS, SITE_URL } from "@/lib/site";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -10,190 +13,120 @@ const inter = Inter({
   display: "swap",
 });
 
+const TITLE = `${COMPANY.name} | AI Software, Products & IT Services in Dubai, UAE`;
+const DESCRIPTION = `${COMPANY.name} builds AI-powered software for UAE businesses: ${PRODUCTS.funnl.name} (WhatsApp booking AI), ${PRODUCTS.sprintx.name} (autonomous software delivery), plus custom AI development, IT consulting and digital growth services from Dubai.`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "ZAIMAH Technologies | AI-Driven Software & IT Services — Dubai, UAE",
-  description:
-    "Dubai-based AI company — makers of funnl (WhatsApp booking AI for UAE SMEs) and SprintX (autonomous software delivery). SHAMS FZE registered. UAE AI Vision 2031 aligned.",
-  keywords: [
-    "AI company Dubai",
-    "WhatsApp booking AI",
-    "funnl",
-    "SprintX",
-    "SaaS UAE",
-    "AI software Dubai",
-    "UAE IT company",
-    "Dubai software development",
-    "WhatsApp automation UAE",
-    "appointment booking AI",
-    "UAE AI Vision 2031",
-    "SHAMS FZE",
-  ],
-  alternates: {
-    canonical: SITE_URL,
-  },
+  title: { default: TITLE, template: `%s | ${COMPANY.name}` },
+  description: DESCRIPTION,
+  applicationName: COMPANY.name,
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "ZAIMAH Technologies | AI-Driven Software & IT Services — Dubai, UAE",
-    description:
-      "Dubai-based AI company — makers of funnl (WhatsApp booking AI for UAE SMEs) and SprintX (autonomous software delivery). SHAMS FZE registered. UAE AI Vision 2031 aligned.",
-    url: SITE_URL,
-    siteName: "ZAIMAH Technologies",
     type: "website",
     locale: "en_AE",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "ZAIMAH Technologies" }],
+    url: SITE_URL,
+    siteName: COMPANY.name,
+    title: TITLE,
+    description: DESCRIPTION,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "ZAIMAH Technologies | AI-Driven Software & IT Services — Dubai, UAE",
-    description:
-      "Dubai-based AI company — makers of funnl and SprintX. UAE AI Vision 2031 aligned.",
-    images: ["/og-image.png"],
-  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
   robots: { index: true, follow: true },
   icons: {
     icon: [
-      { url: '/favicon.ico' },
-      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
     ],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
-    other: [{ rel: 'manifest', url: '/site.webmanifest' }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  applicationName: 'ZAIMAH Technologies',
-  appleWebApp: {
-    title: 'ZAIMAH Technologies',
-    statusBarStyle: 'default',
-  },
+  manifest: "/site.webmanifest",
+  appleWebApp: { title: COMPANY.name, statusBarStyle: "default" },
 };
 
-const orgSchema = {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#5B6FD4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C0C17" },
+  ],
+};
+
+const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "ZAIMAH Technologies",
+  "@id": `${SITE_URL}/#organization`,
+  name: COMPANY.name,
+  legalName: COMPANY.legalName,
   url: SITE_URL,
-  logo: `${SITE_URL}/og-image.png`,
-  description:
-    "Dubai-based AI company building WhatsApp booking AI and autonomous software delivery tools for UAE businesses.",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Dubai",
-    addressCountry: "AE",
-    addressRegion: "SHAMS FZE",
-  },
-  founder: {
-    "@type": "Person",
-    name: "Sheik Fayazuddin",
-  },
-  sameAs: [
-    "https://www.linkedin.com/company/zaimahtech",
-    "https://funnl.zaimahtech.ae",
-    "https://sprintx.zaimahtech.ae",
-    "https://admin.zaimahtech.ae",
-  ],
-};
-
-const funnlSchema = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "funnl",
-  url: "https://funnl.zaimahtech.ae",
-  description:
-    "AI-powered WhatsApp booking and lead qualification SaaS for UAE SMEs.",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  offers: {
-    "@type": "Offer",
-    priceCurrency: "AED",
-    price: "0",
-  },
-};
-
-const sprintxSchema = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "SprintX",
-  url: "https://sprintx.zaimahtech.ae",
-  description:
-    "Autonomous software delivery platform — AI-powered sprint management and project execution.",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-};
-
-const localBusinessSchema = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: "ZAIMAH Technologies",
-  url: SITE_URL,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Dubai",
-    addressCountry: "AE",
-  },
-  email: "fayaz@zaimahtech.ae",
-  aggregateRating: {
-    "@type": "AggregateRating",
-    ratingValue: "5",
-    reviewCount: "3",
-  },
-  review: [
+  logo: `${SITE_URL}/android-chrome-512x512.png`,
+  description: DESCRIPTION,
+  foundingDate: String(COMPANY.foundedYear),
+  founder: { "@type": "Person", name: COMPANY.founder.name },
+  address: { "@type": "PostalAddress", addressLocality: "Dubai", addressCountry: "AE" },
+  areaServed: "AE",
+  contactPoint: [
     {
-      "@type": "Review",
-      author: { "@type": "Person", name: "Mohammed Al Rashid" },
-      reviewBody:
-        "funnl transformed how we handle bookings. Our WhatsApp leads are now automatically qualified and booked — we've seen a 40% increase in confirmed appointments.",
-      reviewRating: { "@type": "Rating", ratingValue: "5" },
-    },
-    {
-      "@type": "Review",
-      author: { "@type": "Person", name: "Aisha Binti Khalid" },
-      reviewBody:
-        "The AI consulting from ZAIMAH Technologies helped us map out a digital transformation roadmap that actually made sense for our size and budget.",
-      reviewRating: { "@type": "Rating", ratingValue: "5" },
-    },
-    {
-      "@type": "Review",
-      author: { "@type": "Person", name: "Carlos Rivera" },
-      reviewBody:
-        "Their team understood our market. The solution they built wasn't generic — it was built for how real estate works in Dubai.",
-      reviewRating: { "@type": "Rating", ratingValue: "5" },
+      "@type": "ContactPoint",
+      contactType: "sales",
+      email: COMPANY.email,
+      availableLanguage: ["en", "ar"],
+      areaServed: "AE",
     },
   ],
+  sameAs: [COMPANY.linkedin, PRODUCTS.funnl.url, PRODUCTS.sprintx.url],
 };
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
+  url: SITE_URL,
+  name: COMPANY.name,
+  publisher: { "@id": `${SITE_URL}/#organization` },
+  inLanguage: "en-AE",
+};
+
+const productSchemas = [PRODUCTS.funnl, PRODUCTS.sprintx].map((p) => ({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: p.name,
+  url: p.url,
+  description: p.description,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  author: { "@id": `${SITE_URL}/#organization` },
+}));
+
+/**
+ * Runs before paint:
+ *  - applies a stored explicit theme (otherwise the OS preference wins via CSS)
+ *  - marks the document as JS-enabled so scroll-reveal styles only apply
+ *    when the observer that un-hides them is guaranteed to run.
+ */
+const bootScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}document.documentElement.classList.add('js');})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const chatEnabled = Boolean(process.env.ANTHROPIC_API_KEY);
+
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
       <head>
-        <meta name="theme-color" content="#5B6FD4" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){}})();`,
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(funnlSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(sprintxSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
+        {productSchemas.map((s) => (
+          <script key={s.name} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(s) }} />
+        ))}
       </head>
-      <body className="min-h-screen">
-        <a href="#main-content" className="skip-link">
-          Skip to content
-        </a>
-        <ThemeProvider>{children}</ThemeProvider>
+      <body>
+        <a href="#main-content" className="skip-link">Skip to content</a>
+        <Navbar />
+        {children}
+        <Footer />
+        <RevealObserver />
+        {chatEnabled && <ChatWidget />}
       </body>
     </html>
   );

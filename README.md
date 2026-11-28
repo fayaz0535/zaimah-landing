@@ -1,64 +1,90 @@
-# ZAIMAH TECHNOLOGIES — Landing Page
+# ZAIMAH Technologies — zaimahtech.ae
 
-Next.js 16 · TypeScript · Tailwind CSS v4 · Framer Motion · Claude AI Chatbot  
-Served at `zaimahtech.ae` · Port 3001 · Docker on Hetzner
+Marketing site for ZAIMAH Technologies. Next.js 16 (App Router) · TypeScript · hand-rolled CSS design system · optional Claude-powered chat assistant.
+Served at `zaimahtech.ae`, port 3001, Docker on Hetzner behind system nginx.
 
 ---
 
-## Local Development
+## Where things live
+
+| Path | Purpose |
+| --- | --- |
+| `src/lib/site.ts` | **Every fact about the company** (name, address, hours, products, services, stats, testimonials, FAQ). Edit here; metadata, JSON-LD, the chatbot prompt and legal pages all derive from it. |
+| `src/lib/blog.ts` | Blog posts (HTML authored in-repo). Dates are ISO `YYYY-MM-DD`. |
+| `src/app/globals.css` | Design tokens (light + dark), layout primitives, component styles. No Tailwind. |
+| `src/components/sections/*` | Homepage sections, all server components. |
+| `src/components/ui/*` | Client components: hero canvas, contact form, chat widget, scroll-reveal. |
+| `src/app/api/contact` | Contact form endpoint: validation, honeypot, rate limit, Resend email + JSONL fallback. |
+| `src/app/api/chat` | Chat endpoint (Anthropic SDK). Only mounted when `ANTHROPIC_API_KEY` is set. |
+| `src/app/opengraph-image.tsx` | Generated social share image (no PNG to maintain). |
+
+Dark mode: `[data-theme="dark"]` on `<html>` when the visitor chooses; otherwise the OS preference applies via `prefers-color-scheme`.
+
+---
+
+## Local development
 
 ```bash
-cp .env.local.example .env.local
-# add ANTHROPIC_API_KEY to .env.local
-
+cp .env.local.example .env.local   # fill in what you have; everything is optional locally
 npm install
-npm run dev        # http://localhost:3001
+PORT=3001 npm run dev               # http://localhost:3001
+npm run lint && npx tsc --noEmit    # must be clean before pushing
+npm run build && npm start          # production smoke test
 ```
 
-Set PORT in package.json dev script if needed, or add `PORT=3001` to `.env.local`.
+Contact-form submissions in development are appended to `data/leads.jsonl` (git-ignored).
 
 ---
 
-## First-Time Server Deployment
+## Environment variables
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | build-time | Canonical URL. Baked in at build; the Dockerfile sets the production default. |
+| `ANTHROPIC_API_KEY` | optional | Enables the chat widget. Without it the widget is not rendered. |
+| `RESEND_API_KEY` | recommended | Emails each enquiry via [Resend](https://resend.com). Verify the sending domain first. |
+| `CONTACT_TO` | optional | Recipient for enquiries. Defaults to the email in `site.ts`. |
+| `CONTACT_FROM` | optional | Sender shown on enquiry emails. Must be on a verified Resend domain. |
+| `LEADS_FILE` | optional | JSONL fallback path. Defaults to `data/leads.jsonl` (a Docker volume in production). |
+
+If neither email nor the file write succeeds, the form tells the visitor to email directly instead of faking success.
+
+---
+
+## Deployment (Docker Compose on the server)
 
 ```bash
 ssh root@62.238.22.128
+cd /home/zaimah-landing
+git pull origin main
+nano .env.local                     # see table above
+docker compose up -d --build
+docker compose logs -f web          # watch the first boot
+```
 
-cd /home
-git clone https://github.com/fayaz0535/zaimah-landing.git
-cd zaimah-landing
+`docker-compose.yml` mounts `./data` for lead storage and loads `.env.local`. The container runs as a non-root user and exposes port 3001 only to the host.
 
-nano .env.local
-# paste:
-# ANTHROPIC_API_KEY=sk-ant-...
-# NEXT_PUBLIC_SITE_URL=https://zaimahtech.ae
+### Reading stored leads
 
-docker build -t zaimah-landing .
-docker run -d \
-  --name zaimah-landing \
-  --env-file .env.local \
-  -p 3001:3001 \
-  --restart unless-stopped \
-  zaimah-landing
+```bash
+cat data/leads.jsonl | jq .
 ```
 
 ---
 
-## Nginx Config (system nginx on server)
+## Nginx (system nginx on the server)
 
-Create `/etc/nginx/sites-available/zaimahtech.ae`:
+`/etc/nginx/sites-available/zaimahtech.ae`:
 
 ```nginx
-# HTTP → HTTPS redirect
 server {
     listen 80;
     server_name zaimahtech.ae www.zaimahtech.ae;
     return 301 https://$host$request_uri;
 }
 
-# HTTPS
 server {
-    listen 443 ssl;
+    listen 443 ssl http2;
     server_name zaimahtech.ae www.zaimahtech.ae;
 
     ssl_certificate     /etc/letsencrypt/live/zaimahtech.ae/fullchain.pem;
@@ -67,99 +93,20 @@ server {
     location / {
         proxy_pass         http://localhost:3001;
         proxy_http_version 1.1;
-        proxy_set_header   Upgrade $http_upgrade;
-        proxy_set_header   Connection 'upgrade';
         proxy_set_header   Host $host;
         proxy_set_header   X-Real-IP $remote_addr;
         proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header   X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
     }
 }
 ```
 
-Enable and reload:
-
-```bash
-ln -s /etc/nginx/sites-available/zaimahtech.ae /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-```
-
-SSL cert (first time only):
-
-```bash
-certbot --nginx -d zaimahtech.ae -d www.zaimahtech.ae
-```
+`X-Forwarded-For` is what the rate limiter keys on, so keep that header.
 
 ---
 
-## Redeploy (run on server after every git push)
+## Content checklist before publishing changes
 
-```bash
-cd /home/zaimah-landing && \
-  git pull origin main && \
-  docker stop zaimah-landing && \
-  docker rm zaimah-landing && \
-  docker build -t zaimah-landing . && \
-  docker run -d \
-    --name zaimah-landing \
-    --env-file .env.local \
-    -p 3001:3001 \
-    --restart unless-stopped \
-    zaimah-landing
-```
-
----
-
-## Useful Commands
-
-```bash
-docker ps                        # check running containers
-docker logs zaimah-landing -f    # live logs
-docker exec -it zaimah-landing sh  # shell into container
-```
-
----
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── layout.tsx          # SEO metadata + JSON-LD + ThemeProvider
-│   ├── page.tsx            # Main page assembling all sections
-│   └── api/
-│       ├── contact/route.ts  # Contact form POST
-│       └── chat/route.ts     # Claude AI chatbot POST
-├── components/
-│   ├── layout/
-│   │   ├── Navbar.tsx      # Sticky nav, gradient underline, mobile drawer
-│   │   └── Footer.tsx      # 3-col footer
-│   ├── sections/
-│   │   ├── Hero.tsx        # Full-viewport hero with NodeNetwork canvas
-│   │   ├── Services.tsx    # 6-card service grid
-│   │   ├── Products.tsx    # funnl + Sprint X cards
-│   │   ├── About.tsx       # Copy + animated stat cards
-│   │   ├── Testimonials.tsx # 3 client quotes
-│   │   └── Contact.tsx     # Contact form with toast
-│   └── ui/
-│       ├── ChatWidget.tsx    # Fixed AI chatbot bubble
-│       ├── AnimatedCounter.tsx # Count-up animation
-│       ├── NodeNetwork.tsx  # Canvas node-network (right 58% only)
-│       └── ThemeProvider.tsx # class-based dark/light mode context
-└── lib/
-    └── constants.ts        # Nav links, services, testimonials, stats
-```
-
-## Tech Stack
-
-| Layer      | Technology                              |
-|------------|-----------------------------------------|
-| Framework  | Next.js 16 App Router, standalone output |
-| Language   | TypeScript strict                       |
-| Styling    | Tailwind CSS v4 + CSS custom properties |
-| Animations | Framer Motion                           |
-| Icons      | Lucide React                            |
-| Font       | Space Grotesk (Google Fonts)            |
-| AI Chatbot | Anthropic Claude (claude-sonnet-4-20250514) |
-| Port       | 3001                                    |
+- Every stat in `STATS`, every badge in `TRUST_BADGES` and every testimonial in `TESTIMONIALS` is a public claim. Keep only what you can evidence; testimonials need the client's permission.
+- Product names and status (`Live`, `Early access`) live in `PRODUCTS`. Keep them in sync with the product sites.
+- If the legal entity, licence or working hours change, update `COMPANY` once and rebuild.
