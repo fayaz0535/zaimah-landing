@@ -30,6 +30,13 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 }
 
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
 function renderEmail(lead: Lead) {
   const rows = [
     ["Name", lead.name],
@@ -67,19 +74,26 @@ async function sendEmail(lead: Lead): Promise<boolean> {
 
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
     const host = process.env.SMTP_HOST || "smtp.zoho.com";
-    const port = Number(process.env.SMTP_PORT || 465);
+    // 587 (STARTTLS) by default: Hetzner and several other hosts block outbound 465.
+    const port = Number(process.env.SMTP_PORT || 587);
+    const secure = port === 465;
     const from = process.env.CONTACT_FROM || `${COMPANY.name} Website <${process.env.SMTP_USER}>`;
     try {
       const transport = nodemailer.createTransport({
         host,
         port,
-        secure: port === 465,
+        secure,
+        requireTLS: !secure,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        // Fail fast if the port is firewalled; never let the HTTP request hang.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 15_000,
       });
-      await transport.sendMail({ from, to, replyTo: lead.email, ...mail });
+      await withTimeout(transport.sendMail({ from, to, replyTo: lead.email, ...mail }), 15_000, "SMTP send");
       return true;
     } catch (err) {
-      console.error("[contact] SMTP error", err instanceof Error ? err.message : err);
+      console.error(`[contact] SMTP error via ${host}:${port}:`, err instanceof Error ? err.message : err);
       return false;
     }
   }
