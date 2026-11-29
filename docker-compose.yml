@@ -16,11 +16,16 @@ services:
       - NODE_ENV=production
       - TZ=Asia/Dubai
     volumes:
-      # Contact-form leads are appended to data/leads.jsonl as a durable fallback
-      - ./data:/app/data
+      # Contact-form leads are appended to /app/data/leads.jsonl.
+      # A named volume inherits the image's ownership (uid 1001), so no chown is needed.
+      # Read with:  docker compose exec web cat /app/data/leads.jsonl
+      - leads:/app/data
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3001"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
+
+volumes:
+  leads:

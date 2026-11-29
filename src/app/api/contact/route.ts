@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { COMPANY } from "@/lib/site";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -67,16 +68,31 @@ async function sendEmail(lead: Lead): Promise<boolean> {
   return res.ok;
 }
 
-async function storeLead(lead: Lead): Promise<boolean> {
-  const file = resolve(/* turbopackIgnore: true */ process.cwd(), process.env.LEADS_FILE || "data/leads.jsonl");
+async function appendTo(file: string, line: string): Promise<boolean> {
   try {
     await mkdir(dirname(file), { recursive: true });
-    await appendFile(file, JSON.stringify(lead) + "\n", "utf8");
+    await appendFile(file, line, "utf8");
     return true;
   } catch (err) {
-    console.error("[contact] could not write lead file", err);
+    console.error(`[contact] could not write ${file}:`, err instanceof Error ? err.message : err);
     return false;
   }
+}
+
+/**
+ * Append the lead to LEADS_FILE. If that path is unwritable (typically a
+ * root-owned bind mount), fall back to the OS temp dir and log the full
+ * lead so it can still be recovered from `docker logs`.
+ */
+async function storeLead(lead: Lead): Promise<boolean> {
+  const line = JSON.stringify(lead) + "\n";
+  const primary = resolve(/* turbopackIgnore: true */ process.cwd(), process.env.LEADS_FILE || "data/leads.jsonl");
+  if (await appendTo(primary, line)) return true;
+
+  const fallback = join(tmpdir(), "zaimah-leads.jsonl");
+  const ok = await appendTo(fallback, line);
+  console.error(`[contact] LEAD STORED IN FALLBACK ONLY (${ok ? fallback : "nowhere"}). Fix LEADS_FILE permissions. Lead: ${line.trim()}`);
+  return ok;
 }
 
 export async function POST(req: Request) {

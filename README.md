@@ -45,7 +45,7 @@ Contact-form submissions in development are appended to `data/leads.jsonl` (git-
 | `RESEND_API_KEY` | recommended | Emails each enquiry via [Resend](https://resend.com). Verify the sending domain first. |
 | `CONTACT_TO` | optional | Recipient for enquiries. Defaults to the email in `site.ts`. |
 | `CONTACT_FROM` | optional | Sender shown on enquiry emails. Must be on a verified Resend domain. |
-| `LEADS_FILE` | optional | JSONL fallback path. Defaults to `data/leads.jsonl` (a Docker volume in production). |
+| `LEADS_FILE` | optional | JSONL fallback path. Defaults to `data/leads.jsonl` (the `leads` named volume in production). |
 
 If neither email nor the file write succeeds, the form tells the visitor to email directly instead of faking success.
 
@@ -62,13 +62,17 @@ docker compose up -d --build
 docker compose logs -f web          # watch the first boot
 ```
 
-`docker-compose.yml` mounts `./data` for lead storage and loads `.env.local`. The container runs as a non-root user and exposes port 3001 only to the host.
+`docker-compose.yml` stores leads in a named Docker volume (`leads`) and loads `.env.local`. The container runs as a non-root user and exposes port 3001 only to the host.
 
 ### Reading stored leads
 
 ```bash
-cat data/leads.jsonl | jq .
+docker compose exec web cat /app/data/leads.jsonl | jq .
+# or copy them out:
+docker compose cp web:/app/data/leads.jsonl ./leads-backup.jsonl
 ```
+
+If the primary file is ever unwritable, the API falls back to `/tmp/zaimah-leads.jsonl` inside the container and prints the full lead to the logs (`docker compose logs web | grep "LEAD STORED"`), so a submission is never lost silently.
 
 ---
 
