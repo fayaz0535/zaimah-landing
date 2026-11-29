@@ -44,7 +44,8 @@ Contact-form submissions in development are appended to `data/leads.jsonl` (git-
 | `ANTHROPIC_API_KEY` | optional | Enables the chat widget. Without it the widget is not rendered. |
 | `SMTP_USER`, `SMTP_PASS` | recommended | Sends each enquiry through your Zoho mailbox. Use a Zoho app password, not your login password. |
 | `SMTP_HOST`, `SMTP_PORT` | optional | Default `smtp.zoho.com` and `587` (STARTTLS). Hetzner blocks outbound 465, so keep 587. |
-| `RESEND_API_KEY` | optional | Alternative to SMTP via [Resend](https://resend.com). Used only when SMTP is not set. |
+| `RESEND_API_KEY` | optional | HTTPS delivery via [Resend](https://resend.com). Tried when SMTP is unset or fails. Required on Hetzner until its outbound-mail block is lifted. |
+| `RESEND_FROM` | optional | Sender for Resend. `onboarding@resend.dev` works without domain verification but only to your Resend account email. |
 | `CONTACT_TO` | optional | Recipient for enquiries. Defaults to the email in `site.ts`. |
 | `CONTACT_FROM` | optional | Sender shown on enquiry emails. For Zoho this must be the SMTP_USER address or one of its aliases. |
 | `LEADS_FILE` | optional | JSONL fallback path. Defaults to `data/leads.jsonl` (the `leads` named volume in production). |

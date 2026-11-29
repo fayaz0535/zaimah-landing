@@ -63,9 +63,9 @@ function renderEmail(lead: Lead) {
 }
 
 /**
- * Delivery order:
+ * Delivery order (each is tried only if configured; the next is tried if the previous fails):
  *  1. SMTP (your existing mailbox, e.g. Zoho) when SMTP_USER/SMTP_PASS are set
- *  2. Resend when RESEND_API_KEY is set
+ *  2. Resend over HTTPS when RESEND_API_KEY is set (works on hosts that block SMTP ports)
  *  3. none (lead is still stored on disk)
  */
 async function sendEmail(lead: Lead): Promise<boolean> {
@@ -94,13 +94,13 @@ async function sendEmail(lead: Lead): Promise<boolean> {
       return true;
     } catch (err) {
       console.error(`[contact] SMTP error via ${host}:${port}:`, err instanceof Error ? err.message : err);
-      return false;
+      // fall through to Resend if configured (e.g. host blocks outbound SMTP ports)
     }
   }
 
   const key = process.env.RESEND_API_KEY;
   if (key) {
-    const from = process.env.CONTACT_FROM || `${COMPANY.name} Website <noreply@zaimahtech.ae>`;
+    const from = process.env.RESEND_FROM || process.env.CONTACT_FROM || `${COMPANY.name} Website <onboarding@resend.dev>`;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
