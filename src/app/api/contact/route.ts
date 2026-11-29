@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { appendFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import nodemailer from "nodemailer";
 import { COMPANY } from "@/lib/site";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -29,12 +30,7 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 }
 
-async function sendEmail(lead: Lead): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
-  const to = process.env.CONTACT_TO || COMPANY.email;
-  const from = process.env.CONTACT_FROM || `${COMPANY.name} Website <noreply@zaimahtech.ae>`;
-
+function renderEmail(lead: Lead) {
   const rows = [
     ["Name", lead.name],
     ["Email", lead.email],
@@ -52,20 +48,55 @@ async function sendEmail(lead: Lead): Promise<boolean> {
     <p style="white-space:pre-wrap;line-height:1.6">${escapeHtml(lead.message)}</p>
   </div>`;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      reply_to: lead.email,
-      subject: `Website enquiry: ${lead.interest} — ${lead.name}`,
-      html,
-      text: `New website enquiry\n\nName: ${lead.name}\nEmail: ${lead.email}\nCompany: ${lead.company || "-"}\nInterest: ${lead.interest}\n\n${lead.message}`,
-    }),
-  });
-  if (!res.ok) console.error("[contact] Resend error", res.status, await res.text().catch(() => ""));
-  return res.ok;
+  return {
+    subject: `Website enquiry: ${lead.interest} — ${lead.name}`,
+    html,
+    text: `New website enquiry\n\nName: ${lead.name}\nEmail: ${lead.email}\nCompany: ${lead.company || "-"}\nInterest: ${lead.interest}\n\n${lead.message}`,
+  };
+}
+
+/**
+ * Delivery order:
+ *  1. SMTP (your existing mailbox, e.g. Zoho) when SMTP_USER/SMTP_PASS are set
+ *  2. Resend when RESEND_API_KEY is set
+ *  3. none (lead is still stored on disk)
+ */
+async function sendEmail(lead: Lead): Promise<boolean> {
+  const to = process.env.CONTACT_TO || COMPANY.email;
+  const mail = renderEmail(lead);
+
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const host = process.env.SMTP_HOST || "smtp.zoho.com";
+    const port = Number(process.env.SMTP_PORT || 465);
+    const from = process.env.CONTACT_FROM || `${COMPANY.name} Website <${process.env.SMTP_USER}>`;
+    try {
+      const transport = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      });
+      await transport.sendMail({ from, to, replyTo: lead.email, ...mail });
+      return true;
+    } catch (err) {
+      console.error("[contact] SMTP error", err instanceof Error ? err.message : err);
+      return false;
+    }
+  }
+
+  const key = process.env.RESEND_API_KEY;
+  if (key) {
+    const from = process.env.CONTACT_FROM || `${COMPANY.name} Website <noreply@zaimahtech.ae>`;
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to: [to], reply_to: lead.email, ...mail }),
+    });
+    if (!res.ok) console.error("[contact] Resend error", res.status, await res.text().catch(() => ""));
+    return res.ok;
+  }
+
+  return false;
 }
 
 async function appendTo(file: string, line: string): Promise<boolean> {
@@ -132,7 +163,7 @@ export async function POST(req: Request) {
   if (!emailed && !stored) {
     return NextResponse.json({ error: `We couldn't record your message. Please email ${COMPANY.email} directly.` }, { status: 500 });
   }
-  if (!emailed) console.warn("[contact] email not sent (RESEND_API_KEY unset or failed); lead stored on disk only.");
+  if (!emailed) console.warn("[contact] email not sent (no SMTP/Resend configured, or delivery failed); lead stored on disk only.");
 
   return NextResponse.json({ ok: true });
 }

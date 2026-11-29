@@ -42,9 +42,11 @@ Contact-form submissions in development are appended to `data/leads.jsonl` (git-
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | build-time | Canonical URL. Baked in at build; the Dockerfile sets the production default. |
 | `ANTHROPIC_API_KEY` | optional | Enables the chat widget. Without it the widget is not rendered. |
-| `RESEND_API_KEY` | recommended | Emails each enquiry via [Resend](https://resend.com). Verify the sending domain first. |
+| `SMTP_USER`, `SMTP_PASS` | recommended | Sends each enquiry through your Zoho mailbox. Use a Zoho app password, not your login password. |
+| `SMTP_HOST`, `SMTP_PORT` | optional | Default `smtp.zoho.com` and `465`. |
+| `RESEND_API_KEY` | optional | Alternative to SMTP via [Resend](https://resend.com). Used only when SMTP is not set. |
 | `CONTACT_TO` | optional | Recipient for enquiries. Defaults to the email in `site.ts`. |
-| `CONTACT_FROM` | optional | Sender shown on enquiry emails. Must be on a verified Resend domain. |
+| `CONTACT_FROM` | optional | Sender shown on enquiry emails. For Zoho this must be the SMTP_USER address or one of its aliases. |
 | `LEADS_FILE` | optional | JSONL fallback path. Defaults to `data/leads.jsonl` (the `leads` named volume in production). |
 
 If neither email nor the file write succeeds, the form tells the visitor to email directly instead of faking success.
