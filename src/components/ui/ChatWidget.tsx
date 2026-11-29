@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Send, X } from "lucide-react";
 import { COMPANY, PRODUCTS } from "@/lib/site";
 
@@ -11,21 +11,40 @@ const GREETING: Msg = {
   content: `Hi, I'm the ${COMPANY.name} assistant. Ask me about our services, ${PRODUCTS.funnl.name}, ${PRODUCTS.sprintx.name}, or how to get started.`,
 };
 
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([GREETING]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const fabRef = useRef<HTMLButtonElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const close = useCallback(() => {
+    setOpen(false);
+    // Return focus to the launcher so keyboard users aren't dropped at the top of the page
+    requestAnimationFrame(() => fabRef.current?.focus());
+  }, []);
+
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 150);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const t = window.setTimeout(() => inputRef.current?.focus(), 120);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { close(); return; }
+      if (e.key !== "Tab" || !panelRef.current) return;
+      // Keep Tab inside the dialog while it is open
+      const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
     return () => { window.clearTimeout(t); window.removeEventListener("keydown", onKey); };
-  }, [open]);
+  }, [open, close]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
@@ -42,9 +61,9 @@ export default function ChatWidget() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next.slice(1) }), // drop the canned greeting
+        body: JSON.stringify({ messages: next.slice(1) }),
       });
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { reply?: string };
       const reply = res.ok && data.reply
         ? data.reply
         : res.status === 429
@@ -55,16 +74,17 @@ export default function ChatWidget() {
       setMessages((m) => [...m, { role: "assistant", content: `Something went wrong. Please email ${COMPANY.email}.` }]);
     } finally {
       setBusy(false);
+      inputRef.current?.focus();
     }
   };
 
   return (
     <div className="chat">
       {open && (
-        <div className="chat__panel" role="dialog" aria-label={`Chat with ${COMPANY.name}`}>
+        <div ref={panelRef} className="chat__panel" role="dialog" aria-modal="true" aria-label={`Chat with ${COMPANY.name}`}>
           <div className="chat__head">
             <b>Ask {COMPANY.name}</b>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat"><X size={18} /></button>
+            <button type="button" onClick={close} aria-label="Close chat"><X size={18} /></button>
           </div>
           <div ref={logRef} className="chat__log" role="log" aria-live="polite">
             {messages.map((m, i) => (
@@ -88,11 +108,13 @@ export default function ChatWidget() {
         </div>
       )}
       <button
+        ref={fabRef}
         type="button"
         className="chat__fab"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? close() : setOpen(true))}
         aria-label={open ? "Close chat" : "Open chat"}
         aria-expanded={open}
+        aria-haspopup="dialog"
       >
         {open ? <X size={22} /> : <MessageCircle size={22} />}
       </button>

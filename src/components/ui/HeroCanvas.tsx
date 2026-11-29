@@ -5,152 +5,140 @@ import { useEffect, useRef } from "react";
 type RGB = [number, number, number];
 interface Node { x: number; y: number; vx: number; vy: number; r: number; c: RGB; phase: number }
 
-function hexToRgb(hex: string): RGB | null {
-  const m = hex.trim().match(/^#?([0-9a-f]{6})$/i);
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+const FALLBACK: { indigo: RGB; teal: RGB } = { indigo: [91, 91, 246], teal: [0, 201, 167] };
+const FPS_INTERVAL = 1000 / 30;
+const LINK = 110;
+const ALPHA_BUCKETS = 6;
+
+function parseRgb(v: string): RGB | null {
+  const m = v.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+  return m ? [+m[1], +m[2], +m[3]] : null;
 }
 
 /**
- * Ambient node network behind the hero.
- * - DPR-aware (crisp on retina)
- * - pauses when offscreen or the tab is hidden
- * - renders a single static frame when the user prefers reduced motion
- * - re-reads brand colours when the theme changes
+ * Animated node network for the hero (desktop, motion-permitting only; the
+ * parent decides). Brand colours are read from the resolved CSS of the host
+ * element so light-dark() tokens work. Starts after the browser is idle so it
+ * never competes with hydration, runs at 30fps, batches strokes per alpha
+ * bucket, pauses offscreen and in background tabs, and is DPR-aware.
  */
 export default function HeroCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    const host = canvas?.parentElement;
+    if (!canvas || !host) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let W = 0, H = 0, dpr = 1, t = 0;
+    let W = 0, H = 0, t = 0, last = 0, raf = 0;
+    let running = false, disposed = false;
     let nodes: Node[] = [];
-    let raf = 0;
-    let running = false;
-    let palette: RGB[] = [[91, 111, 212], [78, 207, 179], [160, 160, 230]];
-    let lineRgb: RGB = [140, 135, 220];
+    let indigo = FALLBACK.indigo, teal = FALLBACK.teal, mid: RGB = [45, 146, 206];
 
     const readPalette = () => {
-      const cs = getComputedStyle(document.documentElement);
-      const ind = hexToRgb(cs.getPropertyValue("--indigo"));
-      const tea = hexToRgb(cs.getPropertyValue("--teal"));
-      if (ind && tea) {
-        palette = [ind, tea, [Math.round((ind[0] + tea[0]) / 2), Math.round((ind[1] + tea[1]) / 2), Math.round((ind[2] + tea[2]) / 2)]];
-        lineRgb = ind;
-      }
+      const cs = getComputedStyle(host);
+      indigo = parseRgb(cs.color) ?? FALLBACK.indigo;
+      teal = parseRgb(cs.outlineColor) ?? FALLBACK.teal;
+      mid = [0, 1, 2].map((i) => Math.round((indigo[i] + teal[i]) / 2)) as RGB;
+      nodes.forEach((n, i) => (n.c = i % 3 === 0 ? teal : i % 3 === 1 ? mid : indigo));
     };
 
     const seed = () => {
-      const count = W < 640 ? 26 : W < 1100 ? 44 : 64;
-      nodes = Array.from({ length: count }, () => ({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: (Math.random() - 0.5) * 0.35,
+      const count = W < 1100 ? 44 : 60;
+      nodes = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
         r: 1.4 + Math.random() * 2.6,
-        c: palette[Math.floor(Math.random() * palette.length)],
+        c: i % 3 === 0 ? teal : i % 3 === 1 ? mid : indigo,
         phase: Math.random() * Math.PI * 2,
       }));
     };
 
-    const frame = (animate: boolean) => {
-      t += 0.016;
+    const frame = (now: number) => {
+      t += 0.033;
       ctx.clearRect(0, 0, W, H);
-
-      if (animate) {
-        for (const n of nodes) {
-          n.x += n.vx; n.y += n.vy;
-          if (n.x < n.r) { n.x = n.r; n.vx = Math.abs(n.vx); }
-          if (n.x > W - n.r) { n.x = W - n.r; n.vx = -Math.abs(n.vx); }
-          if (n.y < n.r) { n.y = n.r; n.vy = Math.abs(n.vy); }
-          if (n.y > H - n.r) { n.y = H - n.r; n.vy = -Math.abs(n.vy); }
-        }
+      for (const n of nodes) {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < n.r) { n.x = n.r; n.vx = Math.abs(n.vx); } else if (n.x > W - n.r) { n.x = W - n.r; n.vx = -Math.abs(n.vx); }
+        if (n.y < n.r) { n.y = n.r; n.vy = Math.abs(n.vy); } else if (n.y > H - n.r) { n.y = H - n.r; n.vy = -Math.abs(n.vy); }
       }
-
-      const LINK = 110;
-      ctx.lineWidth = 0.8;
+      // Links, batched into a handful of alpha buckets so we stroke ~6 paths, not ~600
+      const buckets: Array<Array<[Node, Node]>> = Array.from({ length: ALPHA_BUCKETS }, () => []);
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
-          const dx = nodes[i].x - nodes[j].x;
-          const dy = nodes[i].y - nodes[j].y;
+          const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
           const d2 = dx * dx + dy * dy;
           if (d2 < LINK * LINK) {
-            const a = (1 - Math.sqrt(d2) / LINK) * 0.18;
-            ctx.strokeStyle = `rgba(${lineRgb[0]},${lineRgb[1]},${lineRgb[2]},${a.toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(nodes[i].x, nodes[i].y);
-            ctx.lineTo(nodes[j].x, nodes[j].y);
-            ctx.stroke();
+            const k = Math.min(ALPHA_BUCKETS - 1, Math.floor((1 - Math.sqrt(d2) / LINK) * ALPHA_BUCKETS));
+            buckets[k].push([nodes[i], nodes[j]]);
           }
         }
       }
-
+      ctx.lineWidth = 0.8;
+      buckets.forEach((seg, k) => {
+        if (!seg.length) return;
+        ctx.strokeStyle = `rgba(${indigo[0]},${indigo[1]},${indigo[2]},${(((k + 0.5) / ALPHA_BUCKETS) * 0.2).toFixed(3)})`;
+        ctx.beginPath();
+        for (const [a, b] of seg) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+        ctx.stroke();
+      });
       for (const n of nodes) {
         const r = n.r * (1 + 0.08 * Math.sin(t * 1.4 + n.phase));
-        ctx.fillStyle = `rgba(${n.c[0]},${n.c[1]},${n.c[2]},0.7)`;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = `rgba(${n.c[0]},${n.c[1]},${n.c[2]},0.72)`;
+        ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill();
       }
+      last = now;
     };
 
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = canvas.clientWidth;
-      H = canvas.clientHeight;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seed();
-      if (reduced) frame(false);
-    };
-
-    const loop = () => {
+    const loop = (now: number) => {
       if (!running) return;
-      frame(true);
+      if (now - last >= FPS_INTERVAL) frame(now);
       raf = requestAnimationFrame(loop);
     };
-    const start = () => { if (reduced || running) return; running = true; raf = requestAnimationFrame(loop); };
+    const start = () => { if (running || disposed) return; running = true; raf = requestAnimationFrame(loop); };
     const stop = () => { running = false; cancelAnimationFrame(raf); };
 
-    readPalette();
-    resize();
-
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting && !document.hidden ? start() : stop()), { threshold: 0.05 });
-    io.observe(canvas);
-
-    const onVis = () => (document.hidden ? stop() : start());
-    document.addEventListener("visibilitychange", onVis);
-
-    const recolor = () => {
-      readPalette();
-      nodes.forEach((n) => (n.c = palette[Math.floor(Math.random() * palette.length)]));
-      if (reduced) frame(false);
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = host.clientWidth; H = host.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seed();
     };
-    const mo = new MutationObserver(recolor);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    let ro: ResizeObserver | undefined, io: IntersectionObserver | undefined, mo: MutationObserver | undefined;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", recolor);
+    const onVis = () => (document.hidden ? stop() : start());
+
+    const begin = () => {
+      if (disposed) return;
+      readPalette();
+      resize();
+      host.classList.add("is-live");
+      ro = new ResizeObserver(resize); ro.observe(host);
+      io = new IntersectionObserver(([e]) => (e.isIntersecting && !document.hidden ? start() : stop()), { threshold: 0.05 });
+      io.observe(host);
+      document.addEventListener("visibilitychange", onVis);
+      mo = new MutationObserver(readPalette);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      mq.addEventListener("change", readPalette);
+    };
+
+    // Defer until the main thread is idle so hydration finishes first
+    const hasIdle = typeof window.requestIdleCallback === "function";
+    const idle = hasIdle ? window.requestIdleCallback(begin, { timeout: 2000 }) : window.setTimeout(begin, 600);
 
     return () => {
-      stop(); ro.disconnect(); io.disconnect(); mo.disconnect();
-      mq.removeEventListener("change", recolor);
+      disposed = true; stop();
+      if (hasIdle) window.cancelIdleCallback(idle); else window.clearTimeout(idle);
+      ro?.disconnect(); io?.disconnect(); mo?.disconnect();
+      mq.removeEventListener("change", readPalette);
       document.removeEventListener("visibilitychange", onVis);
+      host.classList.remove("is-live");
     };
   }, []);
 
-  return (
-    <div className="hero__canvas" aria-hidden="true">
-      <canvas ref={ref} style={{ width: "100%", height: "100%" }} />
-    </div>
-  );
+  return <canvas ref={ref} />;
 }

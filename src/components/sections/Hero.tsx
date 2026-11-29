@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import HeroCanvas from "@/components/ui/HeroCanvas";
+import HeroBackdrop from "@/components/ui/HeroBackdrop";
 import { COMPANY, PRODUCTS, STATS } from "@/lib/site";
 
 export default function Hero() {
   return (
     <section id="home" className="hero" aria-labelledby="hero-title">
-      <HeroCanvas />
+      <HeroBackdrop />
       <div className="container hero__grid">
         <div>
           <span className="hero__badge">{COMPANY.location} · AI technology company</span>

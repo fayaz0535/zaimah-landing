@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check } from "lucide-react";
 import { PRODUCTS } from "@/lib/site";
+import Constellation from "@/components/ui/Constellation";
 
 const cards = [
   { ...PRODUCTS.funnl, tone: "teal" as const, btn: "btn--teal" },
@@ -9,6 +10,7 @@ const cards = [
 export default function Products() {
   return (
     <section id="products" className="section section--alt section--line" aria-labelledby="products-title">
+      <Constellation className="constellation constellation--faint" />
       <div className="container">
         <div className="section-head" data-reveal>
           <p className="eyebrow eyebrow--teal">Our products</p>
@@ -32,7 +34,7 @@ export default function Products() {
                 ))}
               </ul>
               <p className="product-card__for">For: {p.audience}</p>
-              <a href={p.url} className={`btn ${p.btn}`} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start" }}>
+              <a href={p.url} className={`btn ${p.btn} self-start`} target="_blank" rel="noopener noreferrer">
                 {p.cta} <ArrowUpRight className="icon" />
               </a>
             </article>

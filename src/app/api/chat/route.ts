@@ -53,6 +53,14 @@ function sanitize(raw: unknown): Turn[] | null {
   return turns;
 }
 
+/** Runtime capability check used by the client to decide whether to mount the widget. */
+export async function GET() {
+  return NextResponse.json(
+    { enabled: Boolean(process.env.ANTHROPIC_API_KEY) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "Chat is not configured" }, { status: 503 });

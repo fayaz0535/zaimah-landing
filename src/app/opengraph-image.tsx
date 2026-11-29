@@ -23,8 +23,8 @@ export default function Image() {
       >
         <div style={{ display: "flex", alignItems: "baseline", fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>
           <span>Z</span>
-          <span style={{ color: "#8494EC" }}>A</span>
-          <span style={{ color: "#5EDBC0" }}>I</span>
+          <span style={{ color: "#8E8EFF" }}>A</span>
+          <span style={{ color: "#00C9A7" }}>I</span>
           <span>MAH</span>
           <span style={{ fontSize: 16, letterSpacing: 6, marginLeft: 18, color: "#8C8CA6", fontWeight: 600 }}>TECHNOLOGIES</span>
         </div>
@@ -41,7 +41,7 @@ export default function Image() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 22, color: "#8C8CA6" }}>
           <span>zaimahtech.ae</span>
           <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ width: 12, height: 12, borderRadius: 99, background: "#5EDBC0" }} />
+            <span style={{ width: 12, height: 12, borderRadius: 99, background: "#00C9A7" }} />
             <span>{COMPANY.location}</span>
           </span>
         </div>

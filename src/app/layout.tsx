@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import RevealObserver from "@/components/ui/RevealObserver";
-import ChatWidget from "@/components/ui/ChatWidget";
+import ChatLoader from "@/components/ui/ChatLoader";
 import { COMPANY, PRODUCTS, SITE_URL } from "@/lib/site";
 
 const inter = Inter({
@@ -13,8 +14,15 @@ const inter = Inter({
   display: "swap",
 });
 
-const TITLE = `${COMPANY.name} | AI Software, Products & IT Services in Dubai, UAE`;
-const DESCRIPTION = `${COMPANY.name} builds AI-powered software for UAE businesses: ${PRODUCTS.funnl.name} (WhatsApp booking AI), ${PRODUCTS.sprintx.name} (autonomous software delivery), plus custom AI development, IT consulting and digital growth services from Dubai.`;
+const grotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-grotesk",
+  display: "swap",
+});
+
+const TITLE = `${COMPANY.name} | AI Software & IT Services, Dubai`;
+const DESCRIPTION = `AI products and engineering from Dubai: ${PRODUCTS.funnl.name} (WhatsApp booking AI), ${PRODUCTS.sprintx.name} (AI software delivery), custom AI development and IT consulting for UAE businesses.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -108,10 +116,8 @@ const productSchemas = [PRODUCTS.funnl, PRODUCTS.sprintx].map((p) => ({
 const bootScript = `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}document.documentElement.classList.add('js');})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const chatEnabled = Boolean(process.env.ANTHROPIC_API_KEY);
-
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${grotesk.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }} />
@@ -126,7 +132,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Footer />
         <RevealObserver />
-        {chatEnabled && <ChatWidget />}
+        <ChatLoader />
       </body>
     </html>
   );
