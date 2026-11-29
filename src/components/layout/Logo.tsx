@@ -1,13 +1,17 @@
+/**
+ * Wordmark. The letters are presentational; the accessible name is the
+ * visually-hidden text so screen readers hear "ZAIMAH Technologies" once.
+ */
 export default function Logo({ sub = true }: { sub?: boolean }) {
   return (
     <span className="logo">
-      <span className="logo__mark" aria-label="ZAIMAH">
-        <span aria-hidden="true">Z</span>
-        <span className="a" aria-hidden="true">A</span>
-        <span className="i" aria-hidden="true">I</span>
-        <span aria-hidden="true">MAH</span>
+      <span className="visually-hidden">ZAIMAH {sub ? "Technologies" : ""}</span>
+      <span className="logo__mark" aria-hidden="true">
+        <span>Z</span>
+        <span className="ai">AI</span>
+        <span>MAH</span>
       </span>
-      {sub && <span className="logo__sub">Technologies</span>}
+      {sub && <span className="logo__sub" aria-hidden="true">Technologies</span>}
     </span>
   );
 }

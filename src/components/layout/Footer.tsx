@@ -17,7 +17,7 @@ export default function Footer() {
           </div>
 
           <div className="footer__col">
-            <h4>Products</h4>
+            <h2>Products</h2>
             <ul>
               <li><a href={PRODUCTS.funnl.url} target="_blank" rel="noopener noreferrer">{PRODUCTS.funnl.name}</a></li>
               <li><a href={PRODUCTS.sprintx.url} target="_blank" rel="noopener noreferrer">{PRODUCTS.sprintx.name}</a></li>
@@ -25,7 +25,7 @@ export default function Footer() {
           </div>
 
           <div className="footer__col">
-            <h4>Services</h4>
+            <h2>Services</h2>
             <ul>
               {SERVICES.map((s) => (
                 <li key={s.id}><Link href={`/#${s.id}`}>{s.title}</Link></li>
@@ -34,7 +34,7 @@ export default function Footer() {
           </div>
 
           <div className="footer__col">
-            <h4>Company</h4>
+            <h2>Company</h2>
             <ul>
               <li><Link href="/#about">About</Link></li>
               <li><Link href="/blog">Blog</Link></li>
@@ -46,7 +46,7 @@ export default function Footer() {
           </div>
 
           <div className="footer__col">
-            <h4>Connect</h4>
+            <h2>Connect</h2>
             <div className="footer__social">
               <a href={COMPANY.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><LinkedInIcon /></a>
               <a href={`mailto:${COMPANY.email}`} aria-label="Email"><Mail size={16} /></a>

@@ -11,7 +11,9 @@ Served at `zaimahtech.ae`, port 3001, Docker on Hetzner behind system nginx.
 | --- | --- |
 | `src/lib/site.ts` | **Every fact about the company** (name, address, hours, products, services, stats, testimonials, FAQ). Edit here; metadata, JSON-LD, the chatbot prompt and legal pages all derive from it. |
 | `src/lib/blog.ts` | Blog posts (HTML authored in-repo). Dates are ISO `YYYY-MM-DD`. |
-| `src/app/globals.css` | Design tokens (light + dark), layout primitives, component styles. No Tailwind. |
+| `src/app/globals.css` | The design system: colour tokens declared once with `light-dark()`, a 4-size body type scale plus 3 fluid heading steps, 8px spacing scale, 44px tap targets, and all component styles. No Tailwind, no inline styles in components. |
+| `src/components/ui/Constellation.tsx` | Static SVG node-constellation (brand motif). Hero backdrop on phones and reduced-motion; faint backdrop on sections. |
+| `src/components/ui/HeroBackdrop.tsx` | Loads the animated canvas only on desktop with motion allowed, after the page is idle. |
 | `src/components/sections/*` | Homepage sections, all server components. |
 | `src/components/ui/*` | Client components: hero canvas, contact form, chat widget, scroll-reveal. |
 | `src/app/api/contact` | Contact form endpoint: validation, honeypot, rate limit, Resend email + JSONL fallback. |

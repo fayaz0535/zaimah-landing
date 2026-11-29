@@ -17,15 +17,15 @@ export default function BlogPage() {
     <main id="main-content">
       <div className="container page-head">
         <p className="eyebrow">Blog</p>
-        <h1 style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>Insights on AI for UAE business</h1>
+        <h1>Insights on AI for UAE business</h1>
         <p>Practical articles on AI strategy, WhatsApp automation, and building software in the UAE market.</p>
       </div>
 
-      <div className="container" style={{ paddingBottom: "var(--section-y)" }}>
+      <div className="container pb-section">
         <ul className="blog-grid" role="list">
           {posts.map((post) => (
             <li key={post.slug} className="card card--hover blog-card">
-              <span className="pill pill--indigo" style={{ alignSelf: "flex-start" }}>{post.category}</span>
+              <span className="pill pill--indigo self-start">{post.category}</span>
               <h2><Link href={`/blog/${post.slug}`}>{post.title}</Link></h2>
               <p>{post.excerpt}</p>
               <div className="blog-card__meta">

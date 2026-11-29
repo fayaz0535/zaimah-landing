@@ -23,9 +23,9 @@ export default function LegalDoc({
     <main id="main-content">
       <div className="container legal">
         <p className="eyebrow">Legal</p>
-        <h1 style={{ fontSize: "clamp(32px, 4.5vw, 44px)" }}>{title}</h1>
+        <h1>{title}</h1>
         <p className="legal__updated">Last updated: {updated} · {COMPANY.legalName}, {COMPANY.licence}</p>
-        <p style={{ fontSize: 17, marginBottom: 36 }}>{intro}</p>
+        <p className="legal__intro">{intro}</p>
 
         {sections.map((s, i) => (
           <section key={s.title} aria-labelledby={`legal-${i}`}>
@@ -40,8 +40,7 @@ export default function LegalDoc({
         ))}
 
         <div className="note">
-          {footerQuestion}{" "}
-          <a href={`mailto:${COMPANY.email}`} style={{ color: "var(--indigo)", fontWeight: 600 }}>{COMPANY.email}</a>
+          {footerQuestion} <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
         </div>
       </div>
     </main>

@@ -65,7 +65,7 @@ export default function Navbar() {
   return (
     <header className={`nav${scrolled ? " is-scrolled" : ""}`}>
       <div className="container nav__inner">
-        <Link href="/" aria-label="Home" onClick={() => setOpen(false)}>
+        <Link href="/" className="nav__home" onClick={() => setOpen(false)}>
           <Logo />
         </Link>
 

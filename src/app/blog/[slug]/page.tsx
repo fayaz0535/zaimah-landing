@@ -66,13 +66,13 @@ export default async function BlogPostPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
       <article className="container article">
-        <Link href="/blog" className="link-arrow" style={{ marginBottom: 28 }}>
+        <Link href="/blog" className="link-arrow article__back">
           <ArrowLeft size={15} /> All articles
         </Link>
 
         <header>
           <span className="pill pill--indigo">{post.category}</span>
-          <h1 style={{ fontSize: "clamp(30px, 4.2vw, 44px)", marginTop: 16 }}>{post.title}</h1>
+          <h1>{post.title}</h1>
           <div className="article__meta">
             <span>By {post.author}</span>
             <span aria-hidden="true">·</span>

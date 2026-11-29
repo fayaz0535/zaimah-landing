@@ -12,7 +12,7 @@ export default function About() {
           <h2 id="about-title">
             Think forward. <span className="text-grad">Build different.</span>
           </h2>
-          <p style={{ marginTop: 18 }}>
+          <p>
             {COMPANY.name} is a Dubai-based technology company founded to close the gap between
             what AI can do and what businesses here actually need. We build intelligent software and
             deliver the engineering, consulting and growth services around it.
